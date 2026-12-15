@@ -2,7 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0071E3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MON Cooker">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon.svg">
 <title>MON Cooker — Smart Control</title>
 <style>
   :root {
@@ -1173,7 +1180,27 @@ function App() {
   const [devices, setDevices]     = useState([]);
   const [selected, setSelected]   = useState(null);
   const [rtdbState, setRtdbState] = useState('disconnected');
+  const [installPrompt, setInstallPrompt] = useState(null);
   const dbRef = useRef(null);
+
+  useEffect(() => {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+    const onBeforeInstall = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+  }, []);
+
+  async function handleInstallApp() {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    try { await installPrompt.userChoice; } catch {}
+    setInstallPrompt(null);
+  }
 
   useEffect(() => {
     if (!fbConfig || !fbConfig.apiKey || typeof firebase.auth !== 'function') return;
@@ -1281,6 +1308,7 @@ function App() {
         'MON Cooker'
       ),
       React.createElement('div', { className:'topbar-right' },
+        installPrompt && React.createElement('button', { className:'btn sm solid', onClick:handleInstallApp }, 'Install App'),
         React.createElement('div', { className:'ws-indicator' },
           React.createElement('div', { className:'ws-dot '+(rtdbState==='connected'?'connected':'') }),
           rtdbState === 'connected' ? 'Firebase Live' : 'Connecting'

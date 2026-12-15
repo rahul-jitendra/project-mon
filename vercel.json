@@ -1,5 +1,8 @@
 {
   "rewrites": [
-    { "source": "/", "destination": "/dashboard/index.html" }
+    { "source": "/", "destination": "/dashboard/index.html" },
+    { "source": "/manifest.webmanifest", "destination": "/dashboard/manifest.webmanifest" },
+    { "source": "/sw.js", "destination": "/dashboard/sw.js" },
+    { "source": "/icon.svg", "destination": "/dashboard/icon.svg" }
   ]
 }
