@@ -3,45 +3,50 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MON — Microcontroller Overlay Network</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<title>MON Cooker — Smart Control</title>
 <style>
   :root {
-    --bg:        #0a0c10;
-    --surface:   #111420;
-    --border:    #1e2535;
-    --accent:    #00f5c4;
-    --accent2:   #0070f3;
-    --warn:      #ff4d6d;
-    --text:      #e2e8f0;
-    --muted:     #4a5568;
-    --online:    #00f5c4;
-    --offline:   #ff4d6d;
-    --font-ui:   'Syne', sans-serif;
-    --font-mono: 'Share Tech Mono', monospace;
+    --bg:           #F5F5F7;
+    --surface:      #FFFFFF;
+    --surface-2:    #FBFBFD;
+    --glass:        rgba(255, 255, 255, 0.78);
+    --border:       rgba(0, 0, 0, 0.08);
+    --border-strong:rgba(0, 0, 0, 0.14);
+    --accent:       #0071E3;
+    --accent-hover: #0077ED;
+    --accent-soft:  rgba(0, 113, 227, 0.10);
+    --green:        #34C759;
+    --green-text:   #1F7A36;
+    --green-soft:   rgba(52, 199, 89, 0.12);
+    --red:          #FF3B30;
+    --red-text:     #C92A22;
+    --red-soft:     rgba(255, 59, 48, 0.10);
+    --orange:       #FF9500;
+    --orange-text:  #9C5700;
+    --orange-soft:  rgba(255, 149, 0, 0.12);
+    --text:         #1D1D1F;
+    --secondary:    #6E6E73;
+    --tertiary:     #86868B;
+    --shadow-sm:    0 2px 10px rgba(0, 0, 0, 0.04);
+    --shadow-md:    0 12px 32px rgba(0, 0, 0, 0.08);
+    --shadow-lg:    0 24px 60px rgba(0, 0, 0, 0.14);
+    --font-ui:      -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono:    ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --ease:         cubic-bezier(0.25, 0.1, 0.25, 1);
   }
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   body {
     background: var(--bg);
+    background-image:
+      radial-gradient(900px 500px at 15% -10%, rgba(0, 113, 227, 0.07), transparent 60%),
+      radial-gradient(700px 420px at 85% 0%, rgba(52, 199, 89, 0.05), transparent 55%);
     color: var(--text);
     font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
     min-height: 100vh;
     overflow-x: hidden;
-  }
-
-  /* ── Animated grid background ── */
-  body::before {
-    content: '';
-    position: fixed; inset: 0;
-    background-image:
-      linear-gradient(rgba(0,245,196,.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0,245,196,.03) 1px, transparent 1px);
-    background-size: 40px 40px;
-    pointer-events: none;
-    z-index: 0;
   }
 
   #root { position: relative; z-index: 1; }
@@ -55,78 +60,128 @@
   .auth-card {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-top: 2px solid var(--accent);
-    padding: 48px 40px;
+    border-radius: 24px;
+    box-shadow: var(--shadow-md);
+    padding: 40px 36px;
     width: 100%; max-width: 420px;
-    animation: fadeUp .5s ease both;
+    animation: fadeUp .45s var(--ease) both;
   }
-  .auth-logo {
-    font-size: 13px;
-    font-family: var(--font-mono);
+  .auth-brand {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 600;
     color: var(--accent);
-    letter-spacing: .2em;
-    margin-bottom: 8px;
-    text-transform: uppercase;
+    background: var(--accent-soft);
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 16px;
   }
   .auth-title {
-    font-size: 28px; font-weight: 800;
-    line-height: 1.1;
-    margin-bottom: 32px;
+    font-size: 28px; font-weight: 700; letter-spacing: -0.025em;
+    line-height: 1.15;
+    margin-bottom: 6px;
+    color: var(--text);
   }
-  .auth-title span { color: var(--accent); }
+  .auth-sub {
+    font-size: 14px; color: var(--secondary);
+    margin-bottom: 24px; line-height: 1.45;
+  }
+
+  /* Segmented control */
+  .segmented {
+    display: grid; grid-template-columns: 1fr 1fr;
+    background: #EBEBF0;
+    padding: 3px;
+    border-radius: 12px;
+    margin-bottom: 22px;
+  }
+  .seg-btn {
+    background: transparent; border: none;
+    font-family: var(--font-ui); font-size: 13px; font-weight: 600;
+    color: var(--secondary);
+    padding: 8px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease);
+  }
+  .seg-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.10);
+  }
 
   /* ── Forms ── */
-  .field { margin-bottom: 16px; }
+  .field { margin-bottom: 14px; }
   .field label {
     display: block;
-    font-size: 11px; font-weight: 700;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    color: var(--muted);
+    font-size: 12px; font-weight: 600;
+    color: var(--secondary);
     margin-bottom: 6px;
   }
   .field input {
     width: 100%;
-    background: var(--bg);
-    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
     color: var(--text);
-    font-family: var(--font-mono);
-    font-size: 14px;
-    padding: 10px 14px;
+    font-family: var(--font-ui);
+    font-size: 15px;
+    padding: 11px 14px;
     outline: none;
-    transition: border-color .2s;
+    transition: border-color .2s var(--ease), box-shadow .2s var(--ease), background .2s;
   }
-  .field input:focus { border-color: var(--accent); }
+  .field input:focus {
+    background: var(--surface);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.16);
+  }
 
   .btn {
-    display: inline-flex; align-items: center; justify-content: center;
-    gap: 8px;
-    background: transparent;
-    border: 1px solid var(--accent);
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    background: var(--accent-soft);
+    border: none;
+    border-radius: 12px;
     color: var(--accent);
     font-family: var(--font-ui);
-    font-size: 13px; font-weight: 700;
-    letter-spacing: .1em; text-transform: uppercase;
-    padding: 11px 24px;
+    font-size: 14px; font-weight: 600;
+    padding: 11px 18px;
     cursor: pointer;
-    transition: background .15s, color .15s;
+    transition: background .18s var(--ease), transform .12s var(--ease), opacity .18s;
     width: 100%;
   }
-  .btn:hover { background: var(--accent); color: var(--bg); }
-  .btn:disabled { opacity: .4; cursor: not-allowed; }
-  .btn.danger  { border-color: var(--warn); color: var(--warn); }
-  .btn.danger:hover { background: var(--warn); color: #fff; }
-  .btn.sm { width: auto; padding: 6px 14px; font-size: 11px; }
-  .btn.solid { background: var(--accent); color: var(--bg); }
-  .btn.solid:hover { background: #00c9a1; }
+  .btn:hover { background: rgba(0, 113, 227, 0.16); }
+  .btn:active { transform: scale(0.985); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+  .btn.solid { background: var(--accent); color: #FFFFFF; }
+  .btn.solid:hover { background: var(--accent-hover); }
+  .btn.danger { background: var(--red-soft); color: var(--red-text); }
+  .btn.danger:hover { background: rgba(255, 59, 48, 0.16); }
+  .btn.neutral { background: rgba(0, 0, 0, 0.05); color: var(--text); }
+  .btn.neutral:hover { background: rgba(0, 0, 0, 0.09); }
+  .btn.sm { width: auto; padding: 7px 14px; font-size: 13px; border-radius: 999px; }
+
+  .link-btn {
+    background: none; border: none; padding: 0;
+    font-family: var(--font-ui); font-size: 12px; font-weight: 500;
+    color: var(--accent); cursor: pointer;
+    margin-top: 12px; display: inline-block;
+  }
+  .link-btn:hover { text-decoration: underline; }
 
   .error-msg {
-    background: rgba(255,77,109,.1);
-    border: 1px solid rgba(255,77,109,.3);
-    color: var(--warn);
-    font-size: 13px; font-family: var(--font-mono);
+    background: var(--red-soft);
+    color: var(--red-text);
+    font-size: 13px; font-weight: 500;
     padding: 10px 14px;
-    margin-top: 12px;
+    border-radius: 12px;
+    margin-top: 14px;
+  }
+  .info-note {
+    margin-top: 16px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.035);
+    color: var(--secondary);
+    font-size: 12px; line-height: 1.45;
   }
 
   /* ── App shell ── */
@@ -134,253 +189,296 @@
 
   .topbar {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 0 32px;
-    height: 56px;
+    padding: 0 28px;
+    height: 64px;
     border-bottom: 1px solid var(--border);
-    background: rgba(10,12,16,.8);
-    backdrop-filter: blur(10px);
+    background: var(--glass);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
     position: sticky; top: 0; z-index: 100;
   }
   .topbar-logo {
-    font-family: var(--font-mono);
-    font-size: 14px; letter-spacing: .25em;
-    color: var(--accent);
+    display: flex; align-items: center; gap: 10px;
+    font-size: 17px; font-weight: 700; letter-spacing: -0.02em;
+    color: var(--text);
   }
-  .topbar-right { display: flex; align-items: center; gap: 16px; }
+  .logo-mark {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(135deg, #0071E3, #34C759);
+    color: #fff; font-size: 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(0, 113, 227, 0.25);
+  }
+  .topbar-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .topbar-user {
-    font-size: 12px; font-family: var(--font-mono);
-    color: var(--muted);
+    font-size: 13px; font-weight: 500;
+    color: var(--secondary);
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.04);
   }
   .ws-indicator {
-    display: flex; align-items: center; gap: 6px;
-    font-size: 11px; font-family: var(--font-mono);
-    color: var(--muted);
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 12px; font-weight: 600;
+    color: var(--secondary);
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
   }
   .ws-dot {
-    width: 7px; height: 7px; border-radius: 50%;
-    background: var(--muted);
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--tertiary);
     transition: background .3s;
   }
-  .ws-dot.connected { background: var(--online); box-shadow: 0 0 6px var(--online); }
+  .ws-dot.connected { background: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
 
-  .main { flex: 1; padding: 40px 32px; max-width: 1400px; margin: 0 auto; width: 100%; }
+  .main { flex: 1; padding: 36px 28px 64px; max-width: 1200px; margin: 0 auto; width: 100%; }
+
+  /* ── Overview stats ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 36px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px 22px;
+    box-shadow: var(--shadow-sm);
+  }
+  .stat-label {
+    font-size: 12px; font-weight: 600;
+    color: var(--secondary);
+    margin-bottom: 6px;
+  }
+  .stat-value {
+    font-size: 32px; font-weight: 700; letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
 
   /* ── Section headings ── */
   .section-head {
-    display: flex; align-items: baseline; justify-content: space-between;
-    margin-bottom: 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 18px;
   }
   .section-title {
-    font-size: 11px; font-weight: 700;
-    letter-spacing: .2em; text-transform: uppercase;
-    color: var(--muted);
+    font-size: 20px; font-weight: 700; letter-spacing: -0.02em;
+    color: var(--text);
   }
 
   /* ── Device grid ── */
   .devices-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 18px;
   }
 
   .device-card {
     background: var(--surface);
     border: 1px solid var(--border);
-    padding: 24px;
+    border-radius: 20px;
+    padding: 22px;
     cursor: pointer;
-    transition: border-color .2s, transform .15s;
-    animation: fadeUp .4s ease both;
-    position: relative; overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    transition: transform .22s var(--ease), box-shadow .22s var(--ease), border-color .22s var(--ease);
+    animation: fadeUp .4s var(--ease) both;
   }
-  .device-card::before {
-    content: '';
-    position: absolute; top: 0; left: 0; right: 0;
-    height: 2px;
-    background: var(--muted);
-    transition: background .2s;
+  .device-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+    border-color: rgba(0, 113, 227, 0.28);
   }
-  .device-card.online::before  { background: var(--online); }
-  .device-card.offline::before { background: var(--offline); }
-  .device-card:hover { border-color: var(--accent); transform: translateY(-2px); }
 
-  .device-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
-  .device-name { font-size: 18px; font-weight: 700; line-height: 1.2; }
-  .device-id { font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .device-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .device-name { font-size: 18px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; }
+  .device-id { font-family: var(--font-mono); font-size: 11px; color: var(--tertiary); margin-top: 3px; }
 
   .status-badge {
-    font-size: 10px; font-family: var(--font-mono); font-weight: 700;
-    letter-spacing: .1em; text-transform: uppercase;
-    padding: 3px 8px;
-    border-radius: 2px;
+    font-size: 11px; font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
   }
-  .status-badge.online  { background: rgba(0,245,196,.1); color: var(--online); border: 1px solid rgba(0,245,196,.2); }
-  .status-badge.offline { background: rgba(255,77,109,.1); color: var(--warn);   border: 1px solid rgba(255,77,109,.2); }
+  .status-badge.online  { background: var(--green-soft); color: var(--green-text); }
+  .status-badge.offline { background: var(--red-soft); color: var(--red-text); }
 
-  .resource-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .resource-pills { display: flex; flex-wrap: wrap; gap: 8px; }
   .pill {
-    font-size: 10px; font-family: var(--font-mono);
-    color: var(--muted); border: 1px solid var(--border);
-    padding: 3px 8px;
+    font-size: 12px; font-weight: 500;
+    color: var(--secondary);
+    padding: 4px 10px;
+    border-radius: 999px;
     background: var(--bg);
   }
-  .pill.switch  { color: #63b3ed; border-color: rgba(99,179,237,.3); }
-  .pill.value   { color: #f6ad55; border-color: rgba(246,173,85,.3); }
-  .pill.control { color: #9f7aea; border-color: rgba(159,122,234,.3); }
+  .pill.switch  { background: var(--accent-soft); color: var(--accent); }
+  .pill.value   { background: var(--orange-soft); color: var(--orange-text); }
+  .pill.control { background: rgba(175, 82, 222, 0.12); color: #8944AB; }
+  .pill.alert   { background: var(--red-soft); color: var(--red-text); font-weight: 600; }
 
-  /* ── Device detail panel ── */
+  /* ── Device detail sheet ── */
   .panel-overlay {
     position: fixed; inset: 0;
-    background: rgba(0,0,0,.6);
+    background: rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     z-index: 200;
     display: flex; align-items: stretch; justify-content: flex-end;
-    animation: fadeIn .2s ease both;
+    animation: fadeIn .2s var(--ease) both;
   }
   .panel {
-    width: 480px; max-width: 100vw;
-    background: var(--surface);
-    border-left: 1px solid var(--border);
+    width: 460px; max-width: 100vw;
+    background: var(--bg);
+    box-shadow: var(--shadow-lg);
     display: flex; flex-direction: column;
     overflow-y: auto;
-    animation: slideIn .25s ease both;
+    animation: slideIn .28s var(--ease) both;
   }
   .panel-head {
-    padding: 24px;
+    padding: 22px 24px;
+    background: var(--surface);
     border-bottom: 1px solid var(--border);
     display: flex; align-items: flex-start; justify-content: space-between;
-    position: sticky; top: 0;
-    background: var(--surface);
-    z-index: 10;
+    position: sticky; top: 0; z-index: 10;
   }
-  .panel-title { font-size: 22px; font-weight: 800; }
-  .panel-sub   { font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .panel-title { font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+  .panel-sub   { font-family: var(--font-mono); font-size: 11px; color: var(--tertiary); margin-top: 3px; }
   .close-btn {
-    background: none; border: 1px solid var(--border);
-    color: var(--muted); font-size: 18px; width: 32px; height: 32px;
+    background: rgba(0, 0, 0, 0.06); border: none; border-radius: 999px;
+    color: var(--secondary); font-size: 15px; width: 32px; height: 32px;
     cursor: pointer; display: flex; align-items: center; justify-content: center;
-    transition: border-color .15s, color .15s;
+    transition: background .15s, color .15s;
   }
-  .close-btn:hover { border-color: var(--warn); color: var(--warn); }
+  .close-btn:hover { background: rgba(0, 0, 0, 0.11); color: var(--text); }
 
-  .panel-body { padding: 24px; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+  .e2e-card {
+    margin: 18px 20px 0;
+    padding: 16px 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .panel-body { padding: 18px 20px 28px; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+
+  .banner {
+    padding: 14px 16px;
+    border-radius: 14px;
+    font-size: 13px; font-weight: 500; line-height: 1.45;
+  }
+  .banner.warn { background: var(--orange-soft); color: var(--orange-text); border: 1px solid rgba(255, 149, 0, 0.25); }
+  .banner.err  { background: var(--red-soft); color: var(--red-text); border: 1px solid rgba(255, 59, 48, 0.22); }
+  .banner.ok   { background: var(--green-soft); color: var(--green-text); border: 1px solid rgba(52, 199, 89, 0.25); }
 
   /* ── Resource widgets ── */
   .resource-widget {
-    background: var(--bg);
+    background: var(--surface);
     border: 1px solid var(--border);
+    border-radius: 18px;
     padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
   }
   .rw-label {
-    font-size: 11px; font-weight: 700; letter-spacing: .12em;
-    text-transform: uppercase; color: var(--muted);
+    font-size: 13px; font-weight: 600; color: var(--secondary);
     margin-bottom: 12px;
-    display: flex; align-items: center; gap: 8px;
+    display: flex; align-items: center; justify-content: space-between;
+    text-transform: capitalize;
   }
   .rw-label::after {
     content: attr(data-type);
-    font-size: 9px; padding: 2px 6px;
-    border-radius: 2px;
+    font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+    padding: 3px 9px; border-radius: 999px;
   }
-  .rw-label[data-type="switch"]::after  { background: rgba(99,179,237,.15); color: #63b3ed; }
-  .rw-label[data-type="value"]::after   { background: rgba(246,173,85,.15); color: #f6ad55; }
-  .rw-label[data-type="control"]::after { background: rgba(159,122,234,.15); color: #9f7aea; }
+  .rw-label[data-type="switch"]::after  { background: var(--accent-soft); color: var(--accent); }
+  .rw-label[data-type="value"]::after   { background: var(--orange-soft); color: var(--orange-text); }
+  .rw-label[data-type="control"]::after { background: rgba(175, 82, 222, 0.12); color: #8944AB; }
 
-  /* Switch toggle */
-  .toggle-wrap { display: flex; align-items: center; gap: 14px; }
+  /* Apple iOS Switch toggle */
+  .toggle-wrap { display: flex; align-items: center; justify-content: space-between; }
   .toggle {
-    position: relative; width: 52px; height: 28px;
-    background: var(--border); border: none; cursor: pointer;
-    transition: background .2s;
-    border-radius: 2px;
+    position: relative; width: 52px; height: 32px;
+    background: #E5E5EA; border: none; cursor: pointer;
+    transition: background .25s var(--ease);
+    border-radius: 999px;
   }
-  .toggle.on { background: var(--accent); }
+  .toggle.on { background: var(--green); }
   .toggle::after {
     content: '';
-    position: absolute; top: 4px; left: 4px;
-    width: 20px; height: 20px;
-    background: var(--bg);
-    transition: transform .2s;
-    border-radius: 1px;
+    position: absolute; top: 3px; left: 3px;
+    width: 26px; height: 26px;
+    background: #FFFFFF;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.20);
+    transition: transform .25s var(--ease);
+    border-radius: 50%;
   }
-  .toggle.on::after { transform: translateX(24px); }
+  .toggle.on::after { transform: translateX(20px); }
   .toggle-state {
-    font-family: var(--font-mono); font-size: 13px;
-    color: var(--muted);
+    font-size: 16px; font-weight: 600;
+    color: var(--secondary);
   }
-  .toggle-state.on { color: var(--accent); }
+  .toggle-state.on { color: var(--green-text); }
 
   /* Value display */
   .value-display {
-    font-family: var(--font-mono);
-    font-size: 36px; font-weight: 400;
-    color: #f6ad55;
-    line-height: 1;
+    font-size: 34px; font-weight: 700; letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    line-height: 1.1;
   }
-  .value-unit { font-size: 14px; color: var(--muted); margin-left: 6px; }
+  .value-unit { font-size: 16px; font-weight: 500; color: var(--secondary); margin-left: 5px; }
 
   /* Control slider */
-  .slider-wrap { display: flex; flex-direction: column; gap: 10px; }
+  .slider-wrap { display: flex; flex-direction: column; gap: 12px; }
   .slider-row  { display: flex; align-items: center; gap: 12px; }
   .slider {
     flex: 1; -webkit-appearance: none;
-    height: 4px; background: var(--border);
+    height: 5px; border-radius: 999px; background: #E5E5EA;
     outline: none; cursor: pointer;
   }
   .slider::-webkit-slider-thumb {
     -webkit-appearance: none;
-    width: 16px; height: 16px;
-    background: #9f7aea;
-    cursor: pointer; border-radius: 2px;
+    width: 20px; height: 20px;
+    background: #FFFFFF; border: 1px solid rgba(0,0,0,0.12);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+    cursor: pointer; border-radius: 50%;
   }
   .slider-val {
-    font-family: var(--font-mono); font-size: 14px;
-    color: #9f7aea; min-width: 38px; text-align: right;
+    font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums;
+    color: var(--text); min-width: 38px; text-align: right;
   }
   .slider-send {
     align-self: flex-start;
-    background: none; border: 1px solid #9f7aea;
-    color: #9f7aea; font-family: var(--font-ui);
-    font-size: 11px; font-weight: 700; letter-spacing: .1em;
-    text-transform: uppercase; padding: 6px 14px; cursor: pointer;
-    transition: background .15s, color .15s;
+    background: var(--accent-soft); border: none; border-radius: 999px;
+    color: var(--accent); font-family: var(--font-ui);
+    font-size: 12px; font-weight: 600; padding: 6px 14px; cursor: pointer;
   }
-  .slider-send:hover { background: #9f7aea; color: var(--bg); }
 
-  /* Last seen */
-  .last-seen { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+  .last-seen { font-size: 12px; color: var(--tertiary); }
 
-  /* Empty state */
   .empty {
-    text-align: center; padding: 80px 24px;
-    font-size: 14px; color: var(--muted);
+    text-align: center; padding: 72px 24px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 22px;
+    font-size: 14px; color: var(--secondary);
+    box-shadow: var(--shadow-sm);
   }
-  .empty-icon { font-size: 40px; margin-bottom: 16px; opacity: .4; }
-  .empty h3   { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .empty-icon { font-size: 36px; margin-bottom: 12px; opacity: .5; }
+  .empty h3   { font-size: 18px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
 
-  /* ── Animations ── */
-  @keyframes fadeUp  { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+  @keyframes fadeUp  { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
   @keyframes fadeIn  { from { opacity:0; } to { opacity:1; } }
-  @keyframes slideIn { from { transform:translateX(40px); opacity:0; } to { transform:none; opacity:1; } }
+  @keyframes slideIn { from { transform:translateX(36px); opacity:0; } to { transform:none; opacity:1; } }
 
   .spinner {
-    width: 18px; height: 18px;
-    border: 2px solid var(--border); border-top-color: var(--accent);
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.4); border-top-color: #FFFFFF;
     border-radius: 50%;
     animation: spin .6s linear infinite;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
-
-  /* ── Auth tabs ── */
-  .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 28px; }
-  .tab {
-    background: none; border: none;
-    font-family: var(--font-ui); font-size: 13px; font-weight: 700;
-    letter-spacing: .08em; text-transform: uppercase;
-    color: var(--muted); cursor: pointer;
-    padding: 0 0 12px; margin-right: 24px;
-    border-bottom: 2px solid transparent;
-    transition: color .15s, border-color .15s;
-  }
-  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
 </style>
 </head>
 <body>
@@ -390,6 +488,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tweetnacl-js/1.0.3/nacl.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script>
 const { useState, useEffect, useRef, useCallback } = React;
@@ -704,45 +803,118 @@ const api = {
   }
 };
 
-// ── Firebase Setup Screen ─────────────────
-function FirebaseSetupScreen({ onSave }) {
-  const [dbUrl, setDbUrl]       = useState('');
-  const [apiKey, setApiKey]     = useState('');
-  const [projectId, setProjId]  = useState('');
+// ── Auth Screen (Firebase Email/Password Auth + Local Operator fallback) ──
+function AuthScreen({ fbConfig, onAuthSuccess, onUpdateApiKey }) {
+  const [tab, setTab]           = useState('signin'); // signin | signup
+  const [email, setEmail]       = useState('');
+  const [password, setPassword] = useState('');
+  const [showKey, setShowKey]   = useState(false);
+  const [apiKeyInput, setApiKeyInput] = useState(fbConfig?.apiKey || '');
+  const [loading, setLoading]   = useState(false);
   const [error, setError]       = useState('');
 
-  function submit(e) {
+  const hasFirebaseApiKey = !!(fbConfig && fbConfig.apiKey && fbConfig.apiKey.trim());
+
+  async function submit(e) {
     e.preventDefault();
-    const cleanUrl = dbUrl.trim().replace(/\/+$/, '');
-    if (!cleanUrl.startsWith('https://')) {
-      setError('Enter your Firebase Realtime Database URL starting with https://');
+    setError('');
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || password.length < 4) {
+      setError('Enter your email and a password (at least 4 characters).');
       return;
     }
-    const cfg = { databaseURL: cleanUrl, apiKey: apiKey.trim(), projectId: projectId.trim() };
-    localStorage.setItem('mon_firebase_config', JSON.stringify(cfg));
-    onSave(cfg);
+
+    setLoading(true);
+    try {
+      if (hasFirebaseApiKey && typeof firebase.auth === 'function') {
+        getFirebaseDb(fbConfig);
+        if (tab === 'signin') {
+          const cred = await firebase.auth().signInWithEmailAndPassword(trimmedEmail, password);
+          onAuthSuccess({ email: cred.user.email, uid: cred.user.uid, mode: 'firebase' });
+        } else {
+          const cred = await firebase.auth().createUserWithEmailAndPassword(trimmedEmail, password);
+          onAuthSuccess({ email: cred.user.email, uid: cred.user.uid, mode: 'firebase' });
+        }
+      } else {
+        const sessionUser = { email: trimmedEmail, uid: 'local', mode: 'local' };
+        localStorage.setItem('mon_cooker_user', JSON.stringify(sessionUser));
+        onAuthSuccess(sessionUser);
+      }
+    } catch (err) {
+      setError(err.message || 'Authentication failed.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function saveApiKey() {
+    onUpdateApiKey(apiKeyInput.trim());
+    setShowKey(false);
+    setError('');
   }
 
   return React.createElement('div', { className:'auth-wrap' },
     React.createElement('div', { className:'auth-card' },
-      React.createElement('div', { className:'auth-logo' }, '◈ MON COOKER'),
-      React.createElement('h1', { className:'auth-title' }, React.createElement('span', null, 'Connect Firebase')),
+      React.createElement('div', { className:'auth-brand' }, '◈ MON Cooker'),
+      React.createElement('h1', { className:'auth-title' },
+        tab === 'signin' ? 'Sign in to Cooker' : 'Create an account'
+      ),
+      React.createElement('p', { className:'auth-sub' },
+        hasFirebaseApiKey
+          ? 'Authenticated via Firebase Authentication.'
+          : 'Sign in to monitor power, voltage, and control your cooker.'
+      ),
+      React.createElement('div', { className:'segmented' },
+        React.createElement('button', {
+          type:'button',
+          className:'seg-btn' + (tab === 'signin' ? ' active' : ''),
+          onClick:()=>{ setTab('signin'); setError(''); }
+        }, 'Sign In'),
+        React.createElement('button', {
+          type:'button',
+          className:'seg-btn' + (tab === 'signup' ? ' active' : ''),
+          onClick:()=>{ setTab('signup'); setError(''); }
+        }, 'Create Account')
+      ),
       React.createElement('form', { onSubmit:submit },
         React.createElement('div', { className:'field' },
-          React.createElement('label', null, 'Firebase Realtime Database URL'),
-          React.createElement('input', { value:dbUrl, onChange:e=>setDbUrl(e.target.value), placeholder:'https://your-project-default-rtdb.firebaseio.com', required:true })
+          React.createElement('label', null, 'Email'),
+          React.createElement('input', {
+            type:'email', value:email, onChange:e=>setEmail(e.target.value),
+            placeholder:'you@example.com', required:true, autoComplete:'email'
+          })
         ),
         React.createElement('div', { className:'field' },
-          React.createElement('label', null, 'Project ID (optional)'),
-          React.createElement('input', { value:projectId, onChange:e=>setProjId(e.target.value), placeholder:'your-project-id' })
+          React.createElement('label', null, 'Password'),
+          React.createElement('input', {
+            type:'password', value:password, onChange:e=>setPassword(e.target.value),
+            placeholder:'••••••••', required:true, autoComplete: tab==='signin' ? 'current-password' : 'new-password'
+          })
         ),
-        React.createElement('div', { className:'field' },
-          React.createElement('label', null, 'Web API Key (optional)'),
-          React.createElement('input', { value:apiKey, onChange:e=>setApiKey(e.target.value), placeholder:'AIza...' })
-        ),
-        React.createElement('button', { className:'btn solid', type:'submit' }, 'Connect Dashboard')
+        React.createElement('button', { className:'btn solid', type:'submit', disabled:loading },
+          loading
+            ? React.createElement('span', { className:'spinner' })
+            : (tab === 'signin' ? 'Sign In' : 'Create Account')
+        )
       ),
-      error && React.createElement('div', { className:'error-msg' }, error)
+      error && React.createElement('div', { className:'error-msg' }, error),
+      !hasFirebaseApiKey && React.createElement('div', { className:'info-note' },
+        'Using Local Operator Sign-In. Add your Firebase Web API Key below (or in DEFAULT_FIREBASE_CONFIG.apiKey) to enforce Firebase Email/Password Auth.'
+      ),
+      React.createElement('button', {
+        type:'button', className:'link-btn',
+        onClick:()=>setShowKey(!showKey)
+      }, showKey ? 'Hide Firebase Web API Key' : (hasFirebaseApiKey ? 'Change Firebase Web API Key' : 'Add Firebase Web API Key')),
+      showKey && React.createElement('div', { style:{ marginTop:12 } },
+        React.createElement('div', { className:'field' },
+          React.createElement('label', null, 'Firebase Web API Key'),
+          React.createElement('input', {
+            value:apiKeyInput, onChange:e=>setApiKeyInput(e.target.value),
+            placeholder:'AIzaSy...'
+          })
+        ),
+        React.createElement('button', { type:'button', className:'btn neutral sm', onClick:saveApiKey }, 'Save API Key')
+      )
     )
   );
 }
@@ -908,14 +1080,14 @@ function DevicePanel({ device, onClose, onSend, db }) {
         React.createElement('button', { className:'close-btn', onClick:onClose }, '✕')
       ),
 
-      React.createElement('div', { style:{ padding:'16px 24px', borderBottom:'1px solid var(--border)', display:'flex', alignItems:'center', justifyContent:'space-between' } },
+      React.createElement('div', { className:'e2e-card' },
         React.createElement('div', null,
-          React.createElement('div', { style:{ fontSize:11, fontWeight:700, letterSpacing:'.1em', textTransform:'uppercase', color:'var(--muted)' } }, 'End-to-End Encryption (Firebase Relay)'),
-          React.createElement('div', { style:{ fontFamily:'var(--font-mono)', fontSize:11, marginTop:4,
-              color: p2pState==='relay' ? 'var(--online)' : p2pState==='error' ? 'var(--warn)' : 'var(--muted)' } },
-            p2pState === 'idle'       ? 'Commands synced via Firebase RTDB' :
-            p2pState === 'connecting'? 'Deriving session key (X25519)...' :
-            p2pState === 'relay'     ? '🔒 Encrypted — Firebase relays opaque bytes only' :
+          React.createElement('div', { style:{ fontSize:13, fontWeight:600, color:'var(--text)' } }, 'End-to-End Encryption'),
+          React.createElement('div', { style:{ fontSize:12, marginTop:2,
+              color: p2pState==='relay' ? 'var(--green-text)' : p2pState==='error' ? 'var(--red-text)' : 'var(--secondary)' } },
+            p2pState === 'idle'       ? 'Standard Firebase RTDB sync' :
+            p2pState === 'connecting'? 'Deriving X25519 session key…' :
+            p2pState === 'relay'     ? 'Encrypted — opaque bytes only' :
             'Handshake timed out'
           )
         ),
@@ -928,24 +1100,14 @@ function DevicePanel({ device, onClose, onSend, db }) {
 
       React.createElement('div', { className:'panel-body' },
         noElectricity && React.createElement('div', {
-          style: {
-            marginBottom: 16, padding: '12px 14px', borderRadius: 4,
-            border: '1px solid ' + (cookingInterrupted ? '#f59e0b' : 'var(--warn)'),
-            background: cookingInterrupted ? 'rgba(245,158,11,.10)' : 'rgba(255,77,109,.10)',
-            color: cookingInterrupted ? '#fbbf24' : 'var(--warn)',
-            fontFamily: 'var(--font-mono)', fontSize: 12, lineHeight: 1.5
-          }
+          className: 'banner ' + (cookingInterrupted ? 'warn' : 'err')
         },
           cookingInterrupted
             ? '⚠ Cooking is incomplete — electricity is off. Cooking will continue automatically after power returns.'
             : '✕ No electricity (A0 = 0 V) — unable to turn on the cooker.'
         ),
         !noElectricity && powerRestoredMsg && React.createElement('div', {
-          style: {
-            marginBottom: 16, padding: '12px 14px', borderRadius: 4,
-            border: '1px solid var(--online)', background: 'rgba(0,245,196,.08)',
-            color: 'var(--online)', fontFamily: 'var(--font-mono)', fontSize: 12
-          }
+          className: 'banner ok'
         }, '✓ ' + powerRestoredMsg),
         device.resources && device.resources.length > 0
           ? device.resources.map(r =>
@@ -988,33 +1150,62 @@ function DeviceCard({ device, onClick, style }) {
       (device.resources || []).map(r =>
         React.createElement('span', { key:r.id, className:'pill '+r.type }, r.id)
       ),
-      noElec && React.createElement('span', { className:'pill', style:{ borderColor:'var(--warn)', color:'var(--warn)' } }, 'NO ELECTRICITY')
+      noElec && React.createElement('span', { className:'pill alert' }, 'No Electricity')
     )
   );
 }
 
 // ── Main App ──────────────────────────────
 function App() {
-  const [fbConfig, setFbConfig] = useState(() => loadFirebaseConfig());
-  const [devices, setDevices]   = useState([]);
-  const [selected, setSelected] = useState(null);
-  const [rtdbState, setRtdbState] = useState('disconnected'); // connected | disconnected
+  const [fbConfig, setFbConfig] = useState(() => {
+    const base = loadFirebaseConfig();
+    if (!base) return null;
+    try {
+      const savedKey = localStorage.getItem('mon_firebase_apikey');
+      if (savedKey && !base.apiKey) return { ...base, apiKey: savedKey };
+    } catch {}
+    return base;
+  });
+  const [user, setUser] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('mon_cooker_user') || 'null'); } catch { return null; }
+  });
+  const [devices, setDevices]     = useState([]);
+  const [selected, setSelected]   = useState(null);
+  const [rtdbState, setRtdbState] = useState('disconnected');
   const dbRef = useRef(null);
 
-  function handleSaveConfig(cfg) {
-    setFbConfig(cfg);
+  useEffect(() => {
+    if (!fbConfig || !fbConfig.apiKey || typeof firebase.auth !== 'function') return;
+    getFirebaseDb(fbConfig);
+    const unsub = firebase.auth().onAuthStateChanged((fbUser) => {
+      if (fbUser) {
+        setUser({ email: fbUser.email, uid: fbUser.uid, mode: 'firebase' });
+      }
+    });
+    return () => unsub();
+  }, [fbConfig]);
+
+  function handleUpdateApiKey(newKey) {
+    try {
+      if (newKey) localStorage.setItem('mon_firebase_apikey', newKey);
+      else localStorage.removeItem('mon_firebase_apikey');
+    } catch {}
+    setFbConfig(prev => prev ? { ...prev, apiKey: newKey } : prev);
   }
 
-  function handleResetConfig() {
-    localStorage.removeItem('mon_firebase_config');
-    setFbConfig(null);
-    setDevices([]);
+  async function handleSignOut() {
+    localStorage.removeItem('mon_cooker_user');
+    if (user?.mode === 'firebase' && typeof firebase.auth === 'function') {
+      try { await firebase.auth().signOut(); } catch {}
+    }
+    setUser(null);
     setSelected(null);
+    setDevices([]);
     setRtdbState('disconnected');
   }
 
   useEffect(() => {
-    if (!fbConfig) return;
+    if (!fbConfig || !user) return;
     const db = getFirebaseDb(fbConfig);
     if (!db) return;
     dbRef.current = db;
@@ -1052,7 +1243,7 @@ function App() {
       connRef.off('value', onConn);
       devicesRef.off('value', onDevices);
     };
-  }, [fbConfig]);
+  }, [fbConfig, user]);
 
   function sendCommand(message) {
     if (!dbRef.current) return;
@@ -1064,7 +1255,6 @@ function App() {
     }
   }
 
-  // Update selected device when devices list refreshes
   useEffect(() => {
     if (selected) {
       const updated = devices.find(d => d.device_id === selected.device_id);
@@ -1072,66 +1262,71 @@ function App() {
     }
   }, [devices]);
 
-  if (!fbConfig) return React.createElement(FirebaseSetupScreen, { onSave: handleSaveConfig });
+  if (!user) {
+    return React.createElement(AuthScreen, {
+      fbConfig,
+      onAuthSuccess: setUser,
+      onUpdateApiKey: handleUpdateApiKey
+    });
+  }
 
   const online  = devices.filter(d => d.is_online).length;
   const offline = devices.filter(d => !d.is_online).length;
 
   return React.createElement('div', { className:'shell' },
-    // Topbar
     React.createElement('header', { className:'topbar' },
-      React.createElement('div', { className:'topbar-logo' }, '◈ MON COOKER'),
+      React.createElement('div', { className:'topbar-logo' },
+        React.createElement('span', { className:'logo-mark' }, '◈'),
+        'MON Cooker'
+      ),
       React.createElement('div', { className:'topbar-right' },
         React.createElement('div', { className:'ws-indicator' },
           React.createElement('div', { className:'ws-dot '+(rtdbState==='connected'?'connected':'') }),
           rtdbState === 'connected' ? 'Firebase Live' : 'Connecting'
         ),
-        React.createElement('button', { className:'btn sm danger', onClick:handleResetConfig }, 'Change DB')
+        React.createElement('span', { className:'topbar-user' }, user.email),
+        React.createElement('button', { className:'btn sm neutral', onClick:handleSignOut }, 'Sign Out')
       )
     ),
 
-    // Main
     React.createElement('main', { className:'main' },
-      // Stats row
-      React.createElement('div', { style:{display:'flex', gap:32, marginBottom:40} },
-        React.createElement('div', null,
-          React.createElement('div', { style:{fontFamily:'var(--font-mono)', fontSize:11, color:'var(--muted)', letterSpacing:'.15em', textTransform:'uppercase', marginBottom:4} }, 'Total Devices'),
-          React.createElement('div', { style:{fontSize:32, fontWeight:800} }, devices.length)
+      React.createElement('div', { className:'stats-grid' },
+        React.createElement('div', { className:'stat-card' },
+          React.createElement('div', { className:'stat-label' }, 'Total Devices'),
+          React.createElement('div', { className:'stat-value' }, devices.length)
         ),
-        React.createElement('div', null,
-          React.createElement('div', { style:{fontFamily:'var(--font-mono)', fontSize:11, color:'var(--muted)', letterSpacing:'.15em', textTransform:'uppercase', marginBottom:4} }, 'Online'),
-          React.createElement('div', { style:{fontSize:32, fontWeight:800, color:'var(--online)'} }, online)
+        React.createElement('div', { className:'stat-card' },
+          React.createElement('div', { className:'stat-label' }, 'Online'),
+          React.createElement('div', { className:'stat-value', style:{ color:'var(--green-text)' } }, online)
         ),
-        React.createElement('div', null,
-          React.createElement('div', { style:{fontFamily:'var(--font-mono)', fontSize:11, color:'var(--muted)', letterSpacing:'.15em', textTransform:'uppercase', marginBottom:4} }, 'Offline'),
-          React.createElement('div', { style:{fontSize:32, fontWeight:800, color:'var(--warn)'} }, offline)
+        React.createElement('div', { className:'stat-card' },
+          React.createElement('div', { className:'stat-label' }, 'Offline'),
+          React.createElement('div', { className:'stat-value', style:{ color:'var(--red-text)' } }, offline)
         )
       ),
 
-      // Devices
       React.createElement('div', { className:'section-head' },
-        React.createElement('div', { className:'section-title' }, 'Registered Devices')
+        React.createElement('div', { className:'section-title' }, 'Devices')
       ),
 
       devices.length === 0
         ? React.createElement('div', { className:'empty' },
             React.createElement('div', { className:'empty-icon' }, '◎'),
-            React.createElement('h3', null, 'No devices yet'),
-            React.createElement('p', null, 'Provision your ESP8266 Cooker with this Firebase RTDB URL to see it here.')
+            React.createElement('h3', null, 'No devices connected'),
+            React.createElement('p', null, 'Power on your ESP8266 Cooker and connect it to Wi-Fi to see it appear here.')
           )
         : React.createElement('div', { className:'devices-grid' },
             devices.map((d, i) =>
               React.createElement(DeviceCard, {
                 key: d.device_id,
                 device: d,
-                style: { animationDelay: `${i * 60}ms` },
+                style: { animationDelay: `${i * 50}ms` },
                 onClick: () => setSelected(d)
               })
             )
           )
     ),
 
-    // Detail panel
     selected && React.createElement(DevicePanel, {
       device: selected,
       onClose: () => setSelected(null),
