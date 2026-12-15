@@ -493,11 +493,16 @@
 <script>
 const { useState, useEffect, useRef, useCallback } = React;
 
-// ── Firebase Config (or configure in the UI and save in localStorage) ──
+// ── Firebase Config ───────────────────────────────────────────────────
 const DEFAULT_FIREBASE_CONFIG = {
-  apiKey: "",
+  apiKey: "AIzaSyC7q6vfvI5sKr23G87iOUMZcgxRVSm0EW0",
+  authDomain: "project-mon-e065e.firebaseapp.com",
   databaseURL: "https://project-mon-e065e-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "project-mon-e065e"
+  projectId: "project-mon-e065e",
+  storageBucket: "project-mon-e065e.firebasestorage.app",
+  messagingSenderId: "699594608420",
+  appId: "1:699594608420:web:5bda12ce9e09c50654edb1",
+  measurementId: "G-SYY08W3GV6"
 };
 
 function loadFirebaseConfig() {
@@ -512,11 +517,7 @@ function loadFirebaseConfig() {
 function getFirebaseDb(cfg) {
   if (!cfg || !cfg.databaseURL) return null;
   if (!firebase.apps.length) {
-    firebase.initializeApp({
-      apiKey: cfg.apiKey || 'unused',
-      databaseURL: cfg.databaseURL,
-      projectId: cfg.projectId || 'mon-cooker'
-    });
+    firebase.initializeApp(cfg);
   }
   return firebase.database();
 }
