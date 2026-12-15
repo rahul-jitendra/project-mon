@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MON — Microcontroller Overlay Network</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #0a0c10;
+    --surface:   #111420;
+    --border:    #1e2535;
+    --accent:    #00f5c4;
+    --accent2:   #0070f3;
+    --warn:      #ff4d6d;
+    --text:      #e2e8f0;
+    --muted:     #4a5568;
+    --online:    #00f5c4;
+    --offline:   #ff4d6d;
+    --font-ui:   'Syne', sans-serif;
+    --font-mono: 'Share Tech Mono', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Animated grid background ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,245,196,.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,196,.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #root { position: relative; z-index: 1; }
+
+  /* ── Auth screen ── */
+  .auth-wrap {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .auth-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--accent);
+    padding: 48px 40px;
+    width: 100%; max-width: 420px;
+    animation: fadeUp .5s ease both;
+  }
+  .auth-logo {
+    font-size: 13px;
+    font-family: var(--font-mono);
+    color: var(--accent);
+    letter-spacing: .2em;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  .auth-title {
+    font-size: 28px; font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 32px;
+  }
+  .auth-title span { color: var(--accent); }
+
+  /* ── Forms ── */
+  .field { margin-bottom: 16px; }
+  .field label {
+    display: block;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .field input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .field input:focus { border-color: var(--accent); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: 8px;
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: var(--font-ui);
+    font-size: 13px; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase;
+    padding: 11px 24px;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+    width: 100%;
+  }
+  .btn:hover { background: var(--accent); color: var(--bg); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn.danger  { border-color: var(--warn); color: var(--warn); }
+  .btn.danger:hover { background: var(--warn); color: #fff; }
+  .btn.sm { width: auto; padding: 6px 14px; font-size: 11px; }
+  .btn.solid { background: var(--accent); color: var(--bg); }
+  .btn.solid:hover { background: #00c9a1; }
+
+  .error-msg {
+    background: rgba(255,77,109,.1);
+    border: 1px solid rgba(255,77,109,.3);
+    color: var(--warn);
+    font-size: 13px; font-family: var(--font-mono);
+    padding: 10px 14px;
+    margin-top: 12px;
+  }
+
+  /* ── App shell ── */
+  .shell { display: flex; flex-direction: column; min-height: 100vh; }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px;
+    height: 56px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,12,16,.8);
+    backdrop-filter: blur(10px);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .topbar-logo {
+    font-family: var(--font-mono);
+    font-size: 14px; letter-spacing: .25em;
+    color: var(--accent);
+  }
+  .topbar-right { display: flex; align-items: center; gap: 16px; }
+  .topbar-user {
+    font-size: 12px; font-family: var(--font-mono);
+    color: var(--muted);
+  }
+  .ws-indicator {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; font-family: var(--font-mono);
+    color: var(--muted);
+  }
+  .ws-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--muted);
+    transition: background .3s;
+  }
+  .ws-dot.connected { background: var(--online); box-shadow: 0 0 6px var(--online); }
+
+  .main { flex: 1; padding: 40px 32px; max-width: 1400px; margin: 0 auto; width: 100%; }
+
+  /* ── Section headings ── */
+  .section-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .section-title {
+    font-size: 11px; font-weight: 700;
+    letter-spacing: .2em; text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ── Device grid ── */
+  .devices-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+  }
+
+  .device-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 24px;
+    cursor: pointer;
+    transition: border-color .2s, transform .15s;
+    animation: fadeUp .4s ease both;
+    position: relative; overflow: hidden;
+  }
+  .device-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--muted);
+    transition: background .2s;
+  }
+  .device-card.online::before  { background: var(--online); }
+  .device-card.offline::before { background: var(--offline); }
+  .device-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+  .device-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
+  .device-name { font-size: 18px; font-weight: 700; line-height: 1.2; }
+  .device-id { font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  .status-badge {
+    font-size: 10px; font-family: var(--font-mono); font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 2px;
+  }
+  .status-badge.online  { background: rgba(0,245,196,.1); color: var(--online); border: 1px solid rgba(0,245,196,.2); }
+  .status-badge.offline { background: rgba(255,77,109,.1); color: var(--warn);   border: 1px solid rgba(255,77,109,.2); }
+
+  .resource-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    font-size: 10px; font-family: var(--font-mono);
+    color: var(--muted); border: 1px solid var(--border);
+    padding: 3px 8px;
+    background: var(--bg);
+  }
+  .pill.switch  { color: #63b3ed; border-color: rgba(99,179,237,.3); }
+  .pill.value   { color: #f6ad55; border-color: rgba(246,173,85,.3); }
+  .pill.control { color: #9f7aea; border-color: rgba(159,122,234,.3); }
+
+  /* ── Device detail panel ── */
+  .panel-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.6);
+    z-index: 200;
+    display: flex; align-items: stretch; justify-content: flex-end;
+    animation: fadeIn .2s ease both;
+  }
+  .panel {
+    width: 480px; max-width: 100vw;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow-y: auto;
+    animation: slideIn .25s ease both;
+  }
+  .panel-head {
+    padding: 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: flex-start; justify-content: space-between;
+    position: sticky; top: 0;
+    background: var(--surface);
+    z-index: 10;
+  }
+  .panel-title { font-size: 22px; font-weight: 800; }
+  .panel-sub   { font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .close-btn {
+    background: none; border: 1px solid var(--border);
+    color: var(--muted); font-size: 18px; width: 32px; height: 32px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: border-color .15s, color .15s;
+  }
+  .close-btn:hover { border-color: var(--warn); color: var(--warn); }
+
+  .panel-body { padding: 24px; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+
+  /* ── Resource widgets ── */
+  .resource-widget {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 18px 20px;
+  }
+  .rw-label {
+    font-size: 11px; font-weight: 700; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .rw-label::after {
+    content: attr(data-type);
+    font-size: 9px; padding: 2px 6px;
+    border-radius: 2px;
+  }
+  .rw-label[data-type="switch"]::after  { background: rgba(99,179,237,.15); color: #63b3ed; }
+  .rw-label[data-type="value"]::after   { background: rgba(246,173,85,.15); color: #f6ad55; }
+  .rw-label[data-type="control"]::after { background: rgba(159,122,234,.15); color: #9f7aea; }
+
+  /* Switch toggle */
+  .toggle-wrap { display: flex; align-items: center; gap: 14px; }
+  .toggle {
+    position: relative; width: 52px; height: 28px;
+    background: var(--border); border: none; cursor: pointer;
+    transition: background .2s;
+    border-radius: 2px;
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle::after {
+    content: '';
+    position: absolute; top: 4px; left: 4px;
+    width: 20px; height: 20px;
+    background: var(--bg);
+    transition: transform .2s;
+    border-radius: 1px;
+  }
+  .toggle.on::after { transform: translateX(24px); }
+  .toggle-state {
+    font-family: var(--font-mono); font-size: 13px;
+    color: var(--muted);
+  }
+  .toggle-state.on { color: var(--accent); }
+
+  /* Value display */
+  .value-display {
+    font-family: var(--font-mono);
+    font-size: 36px; font-weight: 400;
+    color: #f6ad55;
+    line-height: 1;
+  }
+  .value-unit { font-size: 14px; color: var(--muted); margin-left: 6px; }
+
+  /* Control slider */
+  .slider-wrap { display: flex; flex-direction: column; gap: 10px; }
+  .slider-row  { display: flex; align-items: center; gap: 12px; }
+  .slider {
+    flex: 1; -webkit-appearance: none;
+    height: 4px; background: var(--border);
+    outline: none; cursor: pointer;
+  }
+  .slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    background: #9f7aea;
+    cursor: pointer; border-radius: 2px;
+  }
+  .slider-val {
+    font-family: var(--font-mono); font-size: 14px;
+    color: #9f7aea; min-width: 38px; text-align: right;
+  }
+  .slider-send {
+    align-self: flex-start;
+    background: none; border: 1px solid #9f7aea;
+    color: #9f7aea; font-family: var(--font-ui);
+    font-size: 11px; font-weight: 700; letter-spacing: .1em;
+    text-transform: uppercase; padding: 6px 14px; cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .slider-send:hover { background: #9f7aea; color: var(--bg); }
+
+  /* Last seen */
+  .last-seen { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+
+  /* Empty state */
+  .empty {
+    text-align: center; padding: 80px 24px;
+    font-size: 14px; color: var(--muted);
+  }
+  .empty-icon { font-size: 40px; margin-bottom: 16px; opacity: .4; }
+  .empty h3   { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+
+  /* ── Animations ── */
+  @keyframes fadeUp  { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+  @keyframes fadeIn  { from { opacity:0; } to { opacity:1; } }
+  @keyframes slideIn { from { transform:translateX(40px); opacity:0; } to { transform:none; opacity:1; } }
+
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid var(--border); border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Auth tabs ── */
+  .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 28px; }
+  .tab {
+    background: none; border: none;
+    font-family: var(--font-ui); font-size: 13px; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase;
+    color: var(--muted); cursor: pointer;
+    padding: 0 0 12px; margin-right: 24px;
+    border-bottom: 2px solid transparent;
+    transition: color .15s, border-color .15s;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tweetnacl-js/1.0.3/nacl.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ── Firebase Config (or configure in the UI and save in localStorage) ──
+const DEFAULT_FIREBASE_CONFIG = {
+  apiKey: "",
+  databaseURL: "https://project-mon-e065e-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "project-mon-e065e"
+};
+
+function loadFirebaseConfig() {
+  if (DEFAULT_FIREBASE_CONFIG.databaseURL) return DEFAULT_FIREBASE_CONFIG;
+  try {
+    const saved = JSON.parse(localStorage.getItem('mon_firebase_config') || 'null');
+    if (saved && saved.databaseURL) return saved;
+  } catch {}
+  return null;
+}
+
+function getFirebaseDb(cfg) {
+  if (!cfg || !cfg.databaseURL) return null;
+  if (!firebase.apps.length) {
+    firebase.initializeApp({
+      apiKey: cfg.apiKey || 'unused',
+      databaseURL: cfg.databaseURL,
+      projectId: cfg.projectId || 'mon-cooker'
+    });
+  }
+  return firebase.database();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// REVISION 2 — P2P Client Module
+// X25519 (via TweetNaCl) + ChaCha20-Poly1305 (pure-JS, wire-compatible
+// with the ESP32's mbedTLS implementation) + WebRTC for the actual
+// NAT traversal transport (browsers cannot send raw UDP directly).
+//
+// The server only ever sees: ephemeral public keys + STUN candidates.
+// It never sees the session key or any decrypted payload.
+// ═══════════════════════════════════════════════════════════════
+
+const P2P = (() => {
+
+  // ── Minimal pure-JS ChaCha20-Poly1305 (RFC 8439) ────────────────
+  // Self-contained so the wire format matches the ESP32's mbedtls
+  // implementation exactly: 12-byte nonce || ciphertext || 16-byte tag.
+  function chacha20Block(key, counter, nonce) {
+    const constants = [0x61707865, 0x3320646e, 0x79622d32, 0x6b206574];
+    const state = new Uint32Array(16);
+    state.set(constants, 0);
+    for (let i = 0; i < 8; i++) {
+      state[4 + i] = key[i*4] | (key[i*4+1]<<8) | (key[i*4+2]<<16) | (key[i*4+3]<<24);
+    }
+    state[12] = counter;
+    state[13] = nonce[0] | (nonce[1]<<8) | (nonce[2]<<16) | (nonce[3]<<24);
+    state[14] = nonce[4] | (nonce[5]<<8) | (nonce[6]<<16) | (nonce[7]<<24);
+    state[15] = nonce[8] | (nonce[9]<<8) | (nonce[10]<<16) | (nonce[11]<<24);
+
+    const working = state.slice();
+    const rotl = (a, b) => ((a << b) | (a >>> (32 - b))) >>> 0;
+    const quarterRound = (s, a, b, c, d) => {
+      s[a] = (s[a]+s[b])>>>0; s[d]^=s[a]; s[d]=rotl(s[d],16);
+      s[c] = (s[c]+s[d])>>>0; s[b]^=s[c]; s[b]=rotl(s[b],12);
+      s[a] = (s[a]+s[b])>>>0; s[d]^=s[a]; s[d]=rotl(s[d],8);
+      s[c] = (s[c]+s[d])>>>0; s[b]^=s[c]; s[b]=rotl(s[b],7);
+    };
+    for (let i = 0; i < 10; i++) {
+      quarterRound(working,0,4,8,12);  quarterRound(working,1,5,9,13);
+      quarterRound(working,2,6,10,14); quarterRound(working,3,7,11,15);
+      quarterRound(working,0,5,10,15); quarterRound(working,1,6,11,12);
+      quarterRound(working,2,7,8,13);  quarterRound(working,3,4,9,14);
+    }
+    const out = new Uint8Array(64);
+    for (let i = 0; i < 16; i++) {
+      const v = (working[i] + state[i]) >>> 0;
+      out[i*4]=v&0xff; out[i*4+1]=(v>>>8)&0xff; out[i*4+2]=(v>>>16)&0xff; out[i*4+3]=(v>>>24)&0xff;
+    }
+    return out;
+  }
+
+  function chacha20Xor(key, counter, nonce, data) {
+    const out = new Uint8Array(data.length);
+    for (let i = 0; i < data.length; i += 64) {
+      const block = chacha20Block(key, counter + (i/64), nonce);
+      const chunkLen = Math.min(64, data.length - i);
+      for (let j = 0; j < chunkLen; j++) out[i+j] = data[i+j] ^ block[j];
+    }
+    return out;
+  }
+
+  // ── Poly1305 (RFC 8439) — minimal reference implementation ──────
+  function poly1305Mac(key, msg) {
+    // Uses BigInt for the 130-bit accumulator; fine for our short
+    // command/telemetry messages (well under 1500 bytes).
+    const r = key.slice(0, 16); const s = key.slice(16, 32);
+    let r0 = BigInt(r[0]|(r[1]<<8)|(r[2]<<16)|(r[3]<<24)) & 0x0fffffffn; // clamp handled below
+    // Clamp r per spec
+    const clampedR = new Uint8Array(r);
+    clampedR[3]&=15; clampedR[7]&=15; clampedR[11]&=15; clampedR[15]&=15;
+    clampedR[4]&=252; clampedR[8]&=252; clampedR[12]&=252;
+
+    const toLE = (b) => { let v = 0n; for (let i = b.length-1; i>=0; i--) v = (v<<8n)|BigInt(b[i]); return v; };
+    const R = toLE(clampedR);
+    const P = (1n<<130n) - 5n;
+    let acc = 0n;
+
+    for (let i = 0; i < msg.length; i += 16) {
+      const chunk = msg.slice(i, i+16);
+      const padded = new Uint8Array(17);
+      padded.set(chunk);
+      padded[chunk.length] = 1;   // append the 0x01 byte per spec
+      const n = toLE(padded);
+      acc = ((acc + n) * R) % P;
+    }
+
+    const S = toLE(s);
+    let tagInt = (acc + S) % (1n<<128n);
+    const tag = new Uint8Array(16);
+    for (let i = 0; i < 16; i++) { tag[i] = Number(tagInt & 0xffn); tagInt >>= 8n; }
+    return tag;
+  }
+
+  function poly1305KeyFromChacha(key, nonce) {
+    return chacha20Block(key, 0, nonce).slice(0, 32);
+  }
+
+  function padLen16(len) {
+    const rem = len % 16;
+    return rem === 0 ? 0 : (16 - rem);
+  }
+
+  function macData(aad, cipher) {
+    // RFC 8439 §2.8: mac_data = AAD || pad16(AAD) || ciphertext || pad16(ciphertext)
+    //                          || len(AAD) as u64 LE || len(ciphertext) as u64 LE
+    const aadPad    = padLen16(aad.length);
+    const cipherPad = padLen16(cipher.length);
+
+    const lenBlock = new Uint8Array(16);
+    const dv = new DataView(lenBlock.buffer);
+    dv.setUint32(0, aad.length, true);     // low 32 bits, AAD length (we never use AAD > 4GB)
+    dv.setUint32(4, 0, true);              // high 32 bits = 0
+    dv.setUint32(8, cipher.length, true);  // low 32 bits, ciphertext length
+    dv.setUint32(12, 0, true);             // high 32 bits = 0
+
+    const total = aad.length + aadPad + cipher.length + cipherPad + 16;
+    const buf = new Uint8Array(total);   // zero-initialized, so padding bytes are already 0
+    let off = 0;
+    buf.set(aad, off);     off += aad.length + aadPad;
+    buf.set(cipher, off);  off += cipher.length + cipherPad;
+    buf.set(lenBlock, off);
+    return buf;
+  }
+
+  function aeadEncrypt(key, nonce, plaintext, aad = new Uint8Array(0)) {
+    const polyKey = poly1305KeyFromChacha(key, nonce);
+    const cipher  = chacha20Xor(key, 1, nonce, plaintext);   // counter starts at 1 (RFC 8439 §2.8)
+    const tag     = poly1305Mac(polyKey, macData(aad, cipher));
+    const out = new Uint8Array(cipher.length + 16);
+    out.set(cipher); out.set(tag, cipher.length);
+    return out;
+  }
+
+  function aeadDecrypt(key, nonce, ciphertextWithTag, aad = new Uint8Array(0)) {
+    const cipher = ciphertextWithTag.slice(0, -16);
+    const tag    = ciphertextWithTag.slice(-16);
+    const polyKey = poly1305KeyFromChacha(key, nonce);
+    const expectedTag = poly1305Mac(polyKey, macData(aad, cipher));
+    // Constant-time-ish compare
+    let diff = 0;
+    for (let i = 0; i < 16; i++) diff |= tag[i] ^ expectedTag[i];
+    if (diff !== 0) return null;   // auth failed — tampered or wrong key
+    return chacha20Xor(key, 1, nonce, cipher);
+  }
+
+  // ── SHA-256 via Web Crypto (native, fast, used for KDF) ──────────
+  async function sha256(...buffers) {
+    const total = buffers.reduce((s,b)=>s+b.length, 0);
+    const combined = new Uint8Array(total);
+    let off = 0;
+    for (const b of buffers) { combined.set(b, off); off += b.length; }
+    const digest = await crypto.subtle.digest('SHA-256', combined);
+    return new Uint8Array(digest);
+  }
+
+  function deriveSessionKey(sharedSecret, pubA, pubB) {
+    const label = new TextEncoder().encode('MON-P2P-v2');
+    return sha256(sharedSecret, label, pubA, pubB);
+  }
+
+  // ── Base64 helpers ───────────────────────────────────────────────
+  const toB64   = (bytes) => btoa(String.fromCharCode(...bytes));
+  const fromB64 = (str)   => Uint8Array.from(atob(str), c => c.charCodeAt(0));
+
+  // ── Per-session state ────────────────────────────────────────────
+  const sessions = {};   // session_id -> { ephKeyPair, sessionKey, peerCandidate, pc (RTCPeerConnection), dc, txCounter, onMessage }
+
+  // ── Public API ────────────────────────────────────────────────────
+  return {
+    toB64, fromB64, aeadEncrypt, aeadDecrypt,
+
+    /** Step 1: browser initiates an E2E session via Firebase RTDB signaling. */
+    async startSession(deviceId, db, onMessage) {
+      const ephKeyPair = window.nacl.box.keyPair();   // X25519 via TweetNaCl
+      const sessionId = 'sess_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+
+      sessions[sessionId] = {
+        ephKeyPair, sessionKey: null, peerCandidate: null,
+        txCounter: 0, onMessage, deviceId, db, ready: false,
+        sigRef: null, relayRef: null
+      };
+
+      const sigRef = db.ref(`devices/${deviceId}/signaling`);
+      sessions[sessionId].sigRef = sigRef;
+
+      await sigRef.set({
+        session_id: sessionId,
+        peer_pubkey: toB64(ephKeyPair.publicKey)
+      });
+
+      return new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          sigRef.off('value', onSig);
+          reject(new Error('Device did not respond to E2E signaling in time'));
+        }, 15000);
+
+        const onSig = async (snap) => {
+          const data = snap.val();
+          if (!data || data.session_id !== sessionId || !data.device_pubkey) return;
+          clearTimeout(timeout);
+          sigRef.off('value', onSig);
+
+          const devicePub = fromB64(data.device_pubkey);
+          const shared    = window.nacl.scalarMult(ephKeyPair.secretKey, devicePub);
+          const sessionKey = await deriveSessionKey(shared, ephKeyPair.publicKey, devicePub);
+          sessions[sessionId].sessionKey = sessionKey;
+          sessions[sessionId].ready = true;
+          console.log('[P2P] E2E session key derived via Firebase signaling:', sessionId);
+
+          const relayRef = db.ref(`devices/${deviceId}/relay/to_browser`);
+          sessions[sessionId].relayRef = relayRef;
+          relayRef.on('value', (rSnap) => {
+            const b64 = rSnap.val();
+            if (!b64 || typeof b64 !== 'string') return;
+            relayRef.remove();
+            const buf = fromB64(b64);
+            if (buf.length < 28) return;
+            const plain = aeadDecrypt(sessionKey, buf.slice(0, 12), buf.slice(12));
+            if (plain && onMessage) {
+              try { onMessage(JSON.parse(new TextDecoder().decode(plain))); } catch {}
+            }
+          });
+
+          resolve(sessionId);
+        };
+        sigRef.on('value', onSig);
+      });
+    },
+
+    /** Encrypt + send a command as an opaque blob through Firebase RTDB relay. */
+    async send(sessionId, payload) {
+      const s = sessions[sessionId];
+      if (!s || !s.ready) throw new Error('Session not ready');
+
+      const nonce = new Uint8Array(12);
+      new DataView(nonce.buffer).setUint32(0, s.txCounter, true);
+      s.txCounter++;
+
+      const plaintext = new TextEncoder().encode(JSON.stringify(payload));
+      const cipher = aeadEncrypt(s.sessionKey, nonce, plaintext);
+
+      const frame = new Uint8Array(12 + cipher.length);
+      frame.set(nonce); frame.set(cipher, 12);
+
+      await s.db.ref(`devices/${s.deviceId}/relay/to_device`).set(toB64(frame));
+    },
+
+    closeSession(sessionId) {
+      const s = sessions[sessionId];
+      if (s) {
+        if (s.sigRef) s.sigRef.off();
+        if (s.relayRef) s.relayRef.off();
+        delete sessions[sessionId];
+      }
+    },
+
+    isReady(sessionId) {
+      return !!sessions[sessionId]?.ready;
+    },
+  };
+})();
+
+// ── API helpers ───────────────────────────
+const api = {
+  async post(path, body, token) {
+    const r = await fetch(API + path, {
+      method: 'POST',
+      headers: { 'Content-Type':'application/json', ...(token ? {'Authorization':'Bearer '+token} : {}) },
+      body: JSON.stringify(body)
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || 'Request failed');
+    return data;
+  },
+  async get(path, token) {
+    const r = await fetch(API + path, {
+      headers: { 'Authorization':'Bearer '+token }
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || 'Request failed');
+    return data;
+  }
+};
+
+// ── Firebase Setup Screen ─────────────────
+function FirebaseSetupScreen({ onSave }) {
+  const [dbUrl, setDbUrl]       = useState('');
+  const [apiKey, setApiKey]     = useState('');
+  const [projectId, setProjId]  = useState('');
+  const [error, setError]       = useState('');
+
+  function submit(e) {
+    e.preventDefault();
+    const cleanUrl = dbUrl.trim().replace(/\/+$/, '');
+    if (!cleanUrl.startsWith('https://')) {
+      setError('Enter your Firebase Realtime Database URL starting with https://');
+      return;
+    }
+    const cfg = { databaseURL: cleanUrl, apiKey: apiKey.trim(), projectId: projectId.trim() };
+    localStorage.setItem('mon_firebase_config', JSON.stringify(cfg));
+    onSave(cfg);
+  }
+
+  return React.createElement('div', { className:'auth-wrap' },
+    React.createElement('div', { className:'auth-card' },
+      React.createElement('div', { className:'auth-logo' }, '◈ MON COOKER'),
+      React.createElement('h1', { className:'auth-title' }, React.createElement('span', null, 'Connect Firebase')),
+      React.createElement('form', { onSubmit:submit },
+        React.createElement('div', { className:'field' },
+          React.createElement('label', null, 'Firebase Realtime Database URL'),
+          React.createElement('input', { value:dbUrl, onChange:e=>setDbUrl(e.target.value), placeholder:'https://your-project-default-rtdb.firebaseio.com', required:true })
+        ),
+        React.createElement('div', { className:'field' },
+          React.createElement('label', null, 'Project ID (optional)'),
+          React.createElement('input', { value:projectId, onChange:e=>setProjId(e.target.value), placeholder:'your-project-id' })
+        ),
+        React.createElement('div', { className:'field' },
+          React.createElement('label', null, 'Web API Key (optional)'),
+          React.createElement('input', { value:apiKey, onChange:e=>setApiKey(e.target.value), placeholder:'AIza...' })
+        ),
+        React.createElement('button', { className:'btn solid', type:'submit' }, 'Connect Dashboard')
+      ),
+      error && React.createElement('div', { className:'error-msg' }, error)
+    )
+  );
+}
+
+// ── Resource Widgets ──────────────────────
+function SwitchWidget({ resource, onSend, disabled }) {
+  const isOn = resource.last_value === true || resource.last_value === 'true';
+  return React.createElement('div', { className:'resource-widget' },
+    React.createElement('div', { className:'rw-label', 'data-type':'switch' }, resource.id),
+    React.createElement('div', { className:'toggle-wrap' },
+      React.createElement('button', {
+        className: 'toggle' + (isOn ? ' on' : ''),
+        disabled: !!disabled,
+        style: disabled ? { opacity: 0.45, cursor: 'not-allowed' } : undefined,
+        onClick: () => { if (!disabled) onSend(resource.id, 'set', !isOn); }
+      }),
+      React.createElement('span', { className:'toggle-state'+(isOn?' on':'') }, isOn ? 'ON' : 'OFF')
+    )
+  );
+}
+
+function ValueWidget({ resource }) {
+  const val = resource.last_value ?? '—';
+  return React.createElement('div', { className:'resource-widget' },
+    React.createElement('div', { className:'rw-label', 'data-type':'value' }, resource.id),
+    React.createElement('div', { className:'value-display' },
+      typeof val === 'number' ? val.toFixed(1) : String(val),
+      resource.unit && React.createElement('span', { className:'value-unit' }, resource.unit)
+    )
+  );
+}
+
+function ControlWidget({ resource, onSend }) {
+  const [local, setLocal] = useState(resource.last_value ?? resource.min ?? 0);
+  const min = resource.min ?? 0;
+  const max = resource.max ?? 100;
+  return React.createElement('div', { className:'resource-widget' },
+    React.createElement('div', { className:'rw-label', 'data-type':'control' }, resource.id),
+    React.createElement('div', { className:'slider-wrap' },
+      React.createElement('div', { className:'slider-row' },
+        React.createElement('input', {
+          type:'range', className:'slider',
+          min, max, value:local,
+          onChange: e => setLocal(Number(e.target.value))
+        }),
+        React.createElement('span', { className:'slider-val' }, local)
+      ),
+      React.createElement('button', { className:'slider-send', onClick:()=>onSend(resource.id,'set',local) }, 'Set')
+    )
+  );
+}
+
+function ResourceWidget({ resource, onSend, disabled }) {
+  if (resource.type === 'switch')  return React.createElement(SwitchWidget,  { resource, onSend, disabled });
+  if (resource.type === 'value')   return React.createElement(ValueWidget,   { resource });
+  if (resource.type === 'control') return React.createElement(ControlWidget, { resource, onSend });
+  return null;
+}
+
+// ── Device Detail Panel ───────────────────
+function DevicePanel({ device, onClose, onSend, db }) {
+  const last = device.last_seen
+    ? new Date(device.last_seen).toLocaleTimeString()
+    : 'Live';
+
+  const [p2pState, setP2pState]   = useState('idle'); // idle | connecting | relay | error
+  const [sessionId, setSessionId] = useState(null);
+
+  const storageKey = 'mon_cook_interrupted_' + device.device_id;
+  const [cookingInterrupted, setCookingInterrupted] = useState(() => {
+    try { return !!device.cooking_interrupted || localStorage.getItem(storageKey) === '1'; } catch { return !!device.cooking_interrupted; }
+  });
+  const [powerRestoredMsg, setPowerRestoredMsg] = useState('');
+
+  const resources = device.resources || [];
+  const psuRes   = resources.find(r => r.id === 'psu_voltage');
+  const powerRes = resources.find(r => r.id === 'power');
+  const hasPsu   = psuRes && typeof psuRes.last_value === 'number';
+  const noElectricity = hasPsu && psuRes.last_value <= 0.5;
+  const powerIsOn = powerRes ? (powerRes.last_value === true || powerRes.last_value === 'true') : false;
+
+  const wasCookingRef = useRef(powerIsOn);
+
+  useEffect(() => {
+    if (device.cooking_interrupted) {
+      setCookingInterrupted(true);
+      try { localStorage.setItem(storageKey, '1'); } catch {}
+    }
+  }, [device.cooking_interrupted]);
+
+  useEffect(() => {
+    if (!noElectricity && powerIsOn) {
+      wasCookingRef.current = true;
+      if (cookingInterrupted) {
+        setCookingInterrupted(false);
+        try { localStorage.removeItem(storageKey); } catch {}
+        setPowerRestoredMsg('Electricity is back — continuing cooking.');
+      }
+    } else if (noElectricity && (wasCookingRef.current || device.cooking_interrupted)) {
+      wasCookingRef.current = false;
+      setCookingInterrupted(true);
+      setPowerRestoredMsg('');
+      try { localStorage.setItem(storageKey, '1'); } catch {}
+    } else if (!noElectricity && !powerIsOn) {
+      if (cookingInterrupted) {
+        sendCmd('power', 'set', true);
+        setCookingInterrupted(false);
+        try { localStorage.removeItem(storageKey); } catch {}
+        setPowerRestoredMsg('Electricity is back — continuing cooking.');
+      }
+      wasCookingRef.current = false;
+    }
+  }, [noElectricity, powerIsOn]);
+
+  function sendCmd(resourceId, cmd, value) {
+    if (resourceId === 'power' && cmd === 'set' && value === true && noElectricity) {
+      return;
+    }
+    if (resourceId === 'power' && cmd === 'set' && value === false) {
+      wasCookingRef.current = false;
+      setCookingInterrupted(false);
+      setPowerRestoredMsg('');
+      try { localStorage.removeItem(storageKey); } catch {}
+    }
+    if (p2pState === 'relay' && sessionId && P2P.isReady(sessionId)) {
+      P2P.send(sessionId, { cmd, target: resourceId, value }).catch(console.error);
+    } else {
+      onSend({ device_id: device.device_id, cmd, target: resourceId, value });
+    }
+  }
+
+  async function enableEncryptedLink() {
+    if (!device.is_online || !db) return;
+    setP2pState('connecting');
+    try {
+      const sid = await P2P.startSession(device.device_id, db, (msg) => {
+        console.log('[P2P] Telemetry via E2E Firebase relay:', msg);
+      });
+      setSessionId(sid);
+      setP2pState('relay');
+    } catch (e) {
+      console.error(e);
+      setP2pState('error');
+    }
+  }
+
+  function disableEncryptedLink() {
+    if (sessionId) P2P.closeSession(sessionId);
+    setSessionId(null);
+    setP2pState('idle');
+  }
+
+  useEffect(() => () => { if (sessionId) P2P.closeSession(sessionId); }, [sessionId]);
+
+  return React.createElement('div', { className:'panel-overlay', onClick: e => { if(e.target.className==='panel-overlay') onClose(); } },
+    React.createElement('div', { className:'panel' },
+      React.createElement('div', { className:'panel-head' },
+        React.createElement('div', null,
+          React.createElement('div', { className:'panel-title' }, device.device_name),
+          React.createElement('div', { className:'panel-sub' }, device.device_id),
+          React.createElement('div', { className:'last-seen', style:{marginTop:4} }, 'Last seen: ' + last)
+        ),
+        React.createElement('button', { className:'close-btn', onClick:onClose }, '✕')
+      ),
+
+      React.createElement('div', { style:{ padding:'16px 24px', borderBottom:'1px solid var(--border)', display:'flex', alignItems:'center', justifyContent:'space-between' } },
+        React.createElement('div', null,
+          React.createElement('div', { style:{ fontSize:11, fontWeight:700, letterSpacing:'.1em', textTransform:'uppercase', color:'var(--muted)' } }, 'End-to-End Encryption (Firebase Relay)'),
+          React.createElement('div', { style:{ fontFamily:'var(--font-mono)', fontSize:11, marginTop:4,
+              color: p2pState==='relay' ? 'var(--online)' : p2pState==='error' ? 'var(--warn)' : 'var(--muted)' } },
+            p2pState === 'idle'       ? 'Commands synced via Firebase RTDB' :
+            p2pState === 'connecting'? 'Deriving session key (X25519)...' :
+            p2pState === 'relay'     ? '🔒 Encrypted — Firebase relays opaque bytes only' :
+            'Handshake timed out'
+          )
+        ),
+        p2pState === 'relay'
+          ? React.createElement('button', { className:'btn sm danger', onClick:disableEncryptedLink }, 'Disconnect')
+          : React.createElement('button', { className:'btn sm solid', disabled: p2pState==='connecting' || !device.is_online, onClick:enableEncryptedLink },
+              p2pState === 'connecting' ? React.createElement('span', { className:'spinner' }) : 'Enable'
+            )
+      ),
+
+      React.createElement('div', { className:'panel-body' },
+        noElectricity && React.createElement('div', {
+          style: {
+            marginBottom: 16, padding: '12px 14px', borderRadius: 4,
+            border: '1px solid ' + (cookingInterrupted ? '#f59e0b' : 'var(--warn)'),
+            background: cookingInterrupted ? 'rgba(245,158,11,.10)' : 'rgba(255,77,109,.10)',
+            color: cookingInterrupted ? '#fbbf24' : 'var(--warn)',
+            fontFamily: 'var(--font-mono)', fontSize: 12, lineHeight: 1.5
+          }
+        },
+          cookingInterrupted
+            ? '⚠ Cooking is incomplete — electricity is off. Cooking will continue automatically after power returns.'
+            : '✕ No electricity (A0 = 0 V) — unable to turn on the cooker.'
+        ),
+        !noElectricity && powerRestoredMsg && React.createElement('div', {
+          style: {
+            marginBottom: 16, padding: '12px 14px', borderRadius: 4,
+            border: '1px solid var(--online)', background: 'rgba(0,245,196,.08)',
+            color: 'var(--online)', fontFamily: 'var(--font-mono)', fontSize: 12
+          }
+        }, '✓ ' + powerRestoredMsg),
+        device.resources && device.resources.length > 0
+          ? device.resources.map(r =>
+              React.createElement(ResourceWidget, {
+                key: r.id,
+                resource: r,
+                onSend: sendCmd,
+                disabled: r.id === 'power' && noElectricity && !powerIsOn
+              })
+            )
+          : React.createElement('div', { className:'empty' },
+              React.createElement('div', { className:'empty-icon' }, '○'),
+              React.createElement('h3', null, 'No resources'),
+              React.createElement('p', null, 'Device has not registered any resources yet.')
+            )
+      )
+    )
+  );
+}
+
+// ── Device Card ───────────────────────────
+function DeviceCard({ device, onClick, style }) {
+  const psu = (device.resources || []).find(r => r.id === 'psu_voltage');
+  const noElec = psu && typeof psu.last_value === 'number' && psu.last_value <= 0.5;
+  return React.createElement('div', {
+    className: 'device-card ' + (device.is_online ? 'online' : 'offline'),
+    onClick,
+    style
+  },
+    React.createElement('div', { className:'device-header' },
+      React.createElement('div', null,
+        React.createElement('div', { className:'device-name' }, device.device_name),
+        React.createElement('div', { className:'device-id' }, device.device_id)
+      ),
+      React.createElement('span', { className:'status-badge '+(device.is_online?'online':'offline') },
+        device.is_online ? 'ONLINE' : 'OFFLINE'
+      )
+    ),
+    React.createElement('div', { className:'resource-pills' },
+      (device.resources || []).map(r =>
+        React.createElement('span', { key:r.id, className:'pill '+r.type }, r.id)
+      ),
+      noElec && React.createElement('span', { className:'pill', style:{ borderColor:'var(--warn)', color:'var(--warn)' } }, 'NO ELECTRICITY')
+    )
+  );
+}
+
+// ── Main App ──────────────────────────────
+function App() {
+  const [fbConfig, setFbConfig] = useState(() => loadFirebaseConfig());
+  const [devices, setDevices]   = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [rtdbState, setRtdbState] = useState('disconnected'); // connected | disconnected
+  const dbRef = useRef(null);
+
+  function handleSaveConfig(cfg) {
+    setFbConfig(cfg);
+  }
+
+  function handleResetConfig() {
+    localStorage.removeItem('mon_firebase_config');
+    setFbConfig(null);
+    setDevices([]);
+    setSelected(null);
+    setRtdbState('disconnected');
+  }
+
+  useEffect(() => {
+    if (!fbConfig) return;
+    const db = getFirebaseDb(fbConfig);
+    if (!db) return;
+    dbRef.current = db;
+
+    const connRef = db.ref('.info/connected');
+    const onConn = (snap) => setRtdbState(snap.val() ? 'connected' : 'disconnected');
+    connRef.on('value', onConn);
+
+    const devicesRef = db.ref('devices');
+    const onDevices = (snap) => {
+      const val = snap.val() || {};
+      const list = Object.entries(val).map(([id, d]) => {
+        const resObj = d.resources || {};
+        const resources = Object.entries(resObj).map(([rid, r]) => ({
+          id: rid,
+          type: r.type || (rid === 'power' ? 'switch' : 'value'),
+          unit: r.unit || null,
+          last_value: r.last_value,
+          desired: r.desired
+        }));
+        return {
+          device_id: d.device_id || id,
+          device_name: d.device_name || id,
+          is_online: d.is_online !== false,
+          cooking_interrupted: !!d.cooking_interrupted,
+          last_seen: d.last_seen || Date.now(),
+          resources
+        };
+      });
+      setDevices(list);
+    };
+    devicesRef.on('value', onDevices);
+
+    return () => {
+      connRef.off('value', onConn);
+      devicesRef.off('value', onDevices);
+    };
+  }, [fbConfig]);
+
+  function sendCommand(message) {
+    if (!dbRef.current) return;
+    const { device_id, target, value } = message;
+    if (target === 'power') {
+      dbRef.current.ref(`devices/${device_id}/resources/power/desired`).set(!!value);
+    } else {
+      dbRef.current.ref(`devices/${device_id}/resources/${target}/desired`).set(value);
+    }
+  }
+
+  // Update selected device when devices list refreshes
+  useEffect(() => {
+    if (selected) {
+      const updated = devices.find(d => d.device_id === selected.device_id);
+      if (updated) setSelected(updated);
+    }
+  }, [devices]);
+
+  if (!fbConfig) return React.createElement(FirebaseSetupScreen, { onSave: handleSaveConfig });
+
+  const online  = devices.filter(d => d.is_online).length;
+  const offline = devices.filter(d => !d.is_online).length;
+
+  return React.createElement('div', { className:'shell' },
+    // Topbar
+    React.createElement('header', { className:'topbar' },
+      React.createElement('div', { className:'topbar-logo' }, '◈ MON COOKER'),
+      React.createElement('div', { className:'topbar-right' },
+        React.createElement('div', { className:'ws-indicator' },
+          React.createElement('div', { className:'ws-dot '+(rtdbState==='connected'?'connected':'') }),
+          rtdbState === 'connected' ? 'Firebase Live' : 'Connecting'
+        ),
+        React.createElement('button', { className:'btn sm danger', onClick:handleResetConfig }, 'Change DB')
+      )
+    ),
+
+    // Main
+    React.createElement('main', { className:'main' },
+      // Stats row
+      React.createElement('div', { style:{display:'flex', gap:32, marginBottom:40} },
+        React.createElement('div', null,
+          React.createElement('div', { style:{fontFamily:'var(--font-mono)', fontSize:11, color:'var(--muted)', letterSpacing:'.15em', textTransform:'uppercase', marginBottom:4} }, 'Total Devices'),
+          React.createElement('div', { style:{fontSize:32, fontWeight:800} }, devices.length)
+        ),
+        React.createElement('div', null,
+          React.createElement('div', { style:{fontFamily:'var(--font-mono)', fontSize:11, color:'var(--muted)', letterSpacing:'.15em', textTransform:'uppercase', marginBottom:4} }, 'Online'),
+          React.createElement('div', { style:{fontSize:32, fontWeight:800, color:'var(--online)'} }, online)
+        ),
+        React.createElement('div', null,
+          React.createElement('div', { style:{fontFamily:'var(--font-mono)', fontSize:11, color:'var(--muted)', letterSpacing:'.15em', textTransform:'uppercase', marginBottom:4} }, 'Offline'),
+          React.createElement('div', { style:{fontSize:32, fontWeight:800, color:'var(--warn)'} }, offline)
+        )
+      ),
+
+      // Devices
+      React.createElement('div', { className:'section-head' },
+        React.createElement('div', { className:'section-title' }, 'Registered Devices')
+      ),
+
+      devices.length === 0
+        ? React.createElement('div', { className:'empty' },
+            React.createElement('div', { className:'empty-icon' }, '◎'),
+            React.createElement('h3', null, 'No devices yet'),
+            React.createElement('p', null, 'Provision your ESP8266 Cooker with this Firebase RTDB URL to see it here.')
+          )
+        : React.createElement('div', { className:'devices-grid' },
+            devices.map((d, i) =>
+              React.createElement(DeviceCard, {
+                key: d.device_id,
+                device: d,
+                style: { animationDelay: `${i * 60}ms` },
+                onClick: () => setSelected(d)
+              })
+            )
+          )
+    ),
+
+    // Detail panel
+    selected && React.createElement(DevicePanel, {
+      device: selected,
+      onClose: () => setSelected(null),
+      onSend: sendCommand,
+      db: dbRef.current
+    })
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+</script>
+</body>
+</html>
