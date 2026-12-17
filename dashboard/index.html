@@ -699,17 +699,18 @@ const P2P = (() => {
     toB64, fromB64, aeadEncrypt, aeadDecrypt,
 
     /** Step 1: browser initiates an E2E session via Firebase RTDB signaling. */
-    async startSession(deviceId, db, onMessage) {
+    async startSession(deviceId, db, ownerUid, onMessage) {
       const ephKeyPair = window.nacl.box.keyPair();   // X25519 via TweetNaCl
       const sessionId = 'sess_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+      const basePath = `users/${ownerUid}/devices/${deviceId}`;
 
       sessions[sessionId] = {
         ephKeyPair, sessionKey: null, peerCandidate: null,
-        txCounter: 0, onMessage, deviceId, db, ready: false,
+        txCounter: 0, onMessage, deviceId, ownerUid, basePath, db, ready: false,
         sigRef: null, relayRef: null
       };
 
-      const sigRef = db.ref(`devices/${deviceId}/signaling`);
+      const sigRef = db.ref(`${basePath}/signaling`);
       sessions[sessionId].sigRef = sigRef;
 
       await sigRef.set({
@@ -736,7 +737,7 @@ const P2P = (() => {
           sessions[sessionId].ready = true;
           console.log('[P2P] E2E session key derived via Firebase signaling:', sessionId);
 
-          const relayRef = db.ref(`devices/${deviceId}/relay/to_browser`);
+          const relayRef = db.ref(`${basePath}/relay/to_browser`);
           sessions[sessionId].relayRef = relayRef;
           relayRef.on('value', (rSnap) => {
             const b64 = rSnap.val();
@@ -771,7 +772,7 @@ const P2P = (() => {
       const frame = new Uint8Array(12 + cipher.length);
       frame.set(nonce); frame.set(cipher, 12);
 
-      await s.db.ref(`devices/${s.deviceId}/relay/to_device`).set(toB64(frame));
+      await s.db.ref(`${s.basePath}/relay/to_device`).set(toB64(frame));
     },
 
     closeSession(sessionId) {
@@ -983,7 +984,7 @@ function ResourceWidget({ resource, onSend, disabled }) {
 }
 
 // ── Device Detail Panel ───────────────────
-function DevicePanel({ device, onClose, onSend, db }) {
+function DevicePanel({ device, onClose, onSend, db, ownerUid }) {
   const last = device.last_seen
     ? new Date(device.last_seen).toLocaleTimeString()
     : 'Live';
@@ -1055,10 +1056,10 @@ function DevicePanel({ device, onClose, onSend, db }) {
   }
 
   async function enableEncryptedLink() {
-    if (!device.is_online || !db) return;
+    if (!device.is_online || !db || !ownerUid) return;
     setP2pState('connecting');
     try {
-      const sid = await P2P.startSession(device.device_id, db, (msg) => {
+      const sid = await P2P.startSession(device.device_id, db, ownerUid, (msg) => {
         console.log('[P2P] Telemetry via E2E Firebase relay:', msg);
       });
       setSessionId(sid);
@@ -1242,7 +1243,7 @@ function App() {
     const onConn = (snap) => setRtdbState(snap.val() ? 'connected' : 'disconnected');
     connRef.on('value', onConn);
 
-    const devicesRef = db.ref('devices');
+    const devicesRef = db.ref(`users/${user.uid}/devices`);
     const onDevices = (snap) => {
       const val = snap.val() || {};
       const list = Object.entries(val).map(([id, d]) => {
@@ -1274,12 +1275,12 @@ function App() {
   }, [fbConfig, user]);
 
   function sendCommand(message) {
-    if (!dbRef.current) return;
+    if (!dbRef.current || !user) return;
     const { device_id, target, value } = message;
     if (target === 'power') {
-      dbRef.current.ref(`devices/${device_id}/resources/power/desired`).set(!!value);
+      dbRef.current.ref(`users/${user.uid}/devices/${device_id}/resources/power/desired`).set(!!value);
     } else {
-      dbRef.current.ref(`devices/${device_id}/resources/${target}/desired`).set(value);
+      dbRef.current.ref(`users/${user.uid}/devices/${device_id}/resources/${target}/desired`).set(value);
     }
   }
 
@@ -1360,7 +1361,8 @@ function App() {
       device: selected,
       onClose: () => setSelected(null),
       onSend: sendCommand,
-      db: dbRef.current
+      db: dbRef.current,
+      ownerUid: user.uid
     })
   );
 }
