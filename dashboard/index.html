@@ -1182,6 +1182,11 @@ function App() {
   const [selected, setSelected]   = useState(null);
   const [rtdbState, setRtdbState] = useState('disconnected');
   const [installPrompt, setInstallPrompt] = useState(null);
+  const [showPwdModal, setShowPwdModal]   = useState(false);
+  const [curPwd, setCurPwd]               = useState('');
+  const [newPwd, setNewPwd]               = useState('');
+  const [pwdStatus, setPwdStatus]         = useState({ type:'', text:'' });
+  const [pwdLoading, setPwdLoading]       = useState(false);
   const dbRef = useRef(null);
 
   useEffect(() => {
@@ -1220,6 +1225,38 @@ function App() {
       else localStorage.removeItem('mon_firebase_apikey');
     } catch {}
     setFbConfig(prev => prev ? { ...prev, apiKey: newKey } : prev);
+  }
+
+  async function handleChangePassword(e) {
+    e.preventDefault();
+    setPwdStatus({ type:'', text:'' });
+    if (newPwd.length < 6) {
+      setPwdStatus({ type:'err', text:'New password must be at least 6 characters.' });
+      return;
+    }
+    setPwdLoading(true);
+    try {
+      const fbUser = typeof firebase.auth === 'function' ? firebase.auth().currentUser : null;
+      if (!fbUser || user?.mode !== 'firebase') {
+        throw new Error('Firebase Auth session required to update server password.');
+      }
+      const cred = firebase.auth.EmailAuthProvider.credential(user.email, curPwd);
+      await fbUser.reauthenticateWithCredential(cred);
+      await fbUser.updatePassword(newPwd);
+
+      if (dbRef.current && devices.length > 0) {
+        await Promise.all(devices.map((d) =>
+          dbRef.current.ref(`users/${user.uid}/devices/${d.device_id}/password_sync`).set(newPwd)
+        ));
+      }
+      setCurPwd('');
+      setNewPwd('');
+      setPwdStatus({ type:'ok', text:'Password updated on Firebase & queued for ESP8266 EEPROM sync.' });
+    } catch (err) {
+      setPwdStatus({ type:'err', text: err.message || 'Password update failed.' });
+    } finally {
+      setPwdLoading(false);
+    }
   }
 
   async function handleSignOut() {
@@ -1315,6 +1352,10 @@ function App() {
           rtdbState === 'connected' ? 'Firebase Live' : 'Connecting'
         ),
         React.createElement('span', { className:'topbar-user' }, user.email),
+        user.mode === 'firebase' && React.createElement('button', {
+          className:'btn sm neutral',
+          onClick:()=>{ setPwdStatus({ type:'', text:'' }); setShowPwdModal(true); }
+        }, 'Password'),
         React.createElement('button', { className:'btn sm neutral', onClick:handleSignOut }, 'Sign Out')
       )
     ),
@@ -1363,7 +1404,40 @@ function App() {
       onSend: sendCommand,
       db: dbRef.current,
       ownerUid: user.uid
-    })
+    }),
+
+    showPwdModal && React.createElement('div', {
+      className:'panel-overlay',
+      style:{ alignItems:'center', justifyContent:'center', padding:20 },
+      onClick: e => { if (e.target.className === 'panel-overlay') setShowPwdModal(false); }
+    },
+      React.createElement('div', { className:'auth-card', style:{ maxWidth:400 } },
+        React.createElement('div', { style:{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12 } },
+          React.createElement('h2', { style:{ fontSize:20, fontWeight:700 } }, 'Change Password'),
+          React.createElement('button', { className:'close-btn', onClick:()=>setShowPwdModal(false) }, '✕')
+        ),
+        React.createElement('p', { className:'auth-sub', style:{ marginBottom:18 } },
+          'Updates your Firebase account password and syncs it to your ESP8266 EEPROM.'
+        ),
+        React.createElement('form', { onSubmit:handleChangePassword },
+          React.createElement('div', { className:'field' },
+            React.createElement('label', null, 'Current Password'),
+            React.createElement('input', { type:'password', value:curPwd, onChange:e=>setCurPwd(e.target.value), required:true })
+          ),
+          React.createElement('div', { className:'field' },
+            React.createElement('label', null, 'New Password (min 6 chars)'),
+            React.createElement('input', { type:'password', value:newPwd, onChange:e=>setNewPwd(e.target.value), minLength:6, required:true })
+          ),
+          React.createElement('button', { className:'btn solid', type:'submit', disabled:pwdLoading },
+            pwdLoading ? React.createElement('span', { className:'spinner' }) : 'Update Password'
+          )
+        ),
+        pwdStatus.text && React.createElement('div', {
+          className: 'banner ' + (pwdStatus.type === 'ok' ? 'ok' : 'err'),
+          style: { marginTop:14 }
+        }, pwdStatus.text)
+      )
+    )
   );
 }
 
