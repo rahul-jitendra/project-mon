@@ -722,7 +722,7 @@ const P2P = (() => {
         const timeout = setTimeout(() => {
           sigRef.off('value', onSig);
           reject(new Error('Device did not respond to E2E signaling in time'));
-        }, 15000);
+        }, 30000);
 
         const onSig = async (snap) => {
           const data = snap.val();
