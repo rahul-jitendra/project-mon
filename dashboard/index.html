@@ -1011,6 +1011,9 @@ function DevicePanel({ device, onClose, onSend, db, ownerUid }) {
     if (device.cooking_interrupted) {
       setCookingInterrupted(true);
       try { localStorage.setItem(storageKey, '1'); } catch {}
+    } else if (!wasCookingRef.current && !powerIsOn) {
+      setCookingInterrupted(false);
+      try { localStorage.removeItem(storageKey); } catch {}
     }
   }, [device.cooking_interrupted]);
 
