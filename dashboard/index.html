@@ -493,7 +493,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/tweetnacl-js/1.0.3/nacl.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tweetnacl/1.0.3/nacl-fast.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
@@ -990,6 +990,7 @@ function DevicePanel({ device, onClose, onSend, db, ownerUid }) {
     : 'Live';
 
   const [p2pState, setP2pState]   = useState('idle'); // idle | connecting | relay | error
+  const [p2pError, setP2pError]   = useState('');
   const [sessionId, setSessionId] = useState(null);
 
   const storageKey = 'mon_cook_interrupted_' + device.device_id;
@@ -1061,6 +1062,7 @@ function DevicePanel({ device, onClose, onSend, db, ownerUid }) {
   async function enableEncryptedLink() {
     if (!device.is_online || !db || !ownerUid) return;
     setP2pState('connecting');
+    setP2pError('');
     try {
       const sid = await P2P.startSession(device.device_id, db, ownerUid, (msg) => {
         console.log('[P2P] Telemetry via E2E Firebase relay:', msg);
@@ -1069,6 +1071,7 @@ function DevicePanel({ device, onClose, onSend, db, ownerUid }) {
       setP2pState('relay');
     } catch (e) {
       console.error(e);
+      setP2pError(e?.message || 'Handshake failed');
       setP2pState('error');
     }
   }
@@ -1100,7 +1103,7 @@ function DevicePanel({ device, onClose, onSend, db, ownerUid }) {
             p2pState === 'idle'       ? 'Standard Firebase RTDB sync' :
             p2pState === 'connecting'? 'Deriving X25519 session key…' :
             p2pState === 'relay'     ? 'Encrypted — opaque bytes only' :
-            'Handshake timed out'
+            (p2pError || 'Handshake timed out')
           )
         ),
         p2pState === 'relay'
